@@ -13,7 +13,9 @@ const examId = app.dataset.exam;
 const setId = app.dataset.set || '';
 const isChallenge = setId === 'challenge';
 const isPlus = setId === 'plus';
-const noLevel = isChallenge || isPlus; // 難易度で絞り込まない問題集
+const isFinal = setId === 'final'; // 最終確認：重要な点を1問に1つずつ再確認する（問題の上に「確認すること」を出す）
+const isQuick = isPlus || isFinal; // 選んだらすぐ結果を出す問題集
+const noLevel = isChallenge || isQuick; // 難易度で絞り込まない問題集
 const storeId = setId ? `${examId}-${setId}` : examId;
 const dataFile = setId ? `${examId}-${setId}.json` : `${examId}.json`;
 const LEVELS = { 1: '基礎', 2: '標準', 3: '応用' };
@@ -36,7 +38,7 @@ function aimHtml(q) {
   if (!q.aim) return '';
   return `<div class="callout aim">
     <p><b>この問題で確認すること</b><br>${richText(q.aim.check)}</p>
-    <p><b>学んでほしいこと</b><br>${richText(q.aim.lesson)}</p>
+    ${q.aim.lesson ? `<p><b>学んでほしいこと</b><br>${richText(q.aim.lesson)}</p>` : ''}
   </div>`;
 }
 
@@ -71,6 +73,7 @@ let questions = []; // 全問題
 let domainMap = {};
 let hasChallenge = false; // 最難関の問題データがあるか（通常の開始画面に案内を出す）
 let hasPlus = false;      // プラスONEチェックの問題データがあるか
+let hasFinal = false;     // 最終確認の問題データがあるか
 let session = null; // { list, index, results: [{q, chosen, correct}], time, endsAt, timeUp, flow }
 let timer = null;   // 制限時間ありのときの残り時間の表示
 const TIMES = [[0, 'なし（問題数で解く）'], [300, '5分'], [600, '10分'], [1200, '20分']];
@@ -171,11 +174,11 @@ function renderSetup() {
   const settings = {
     level: saved?.level ?? 'all',
     domains: (saved?.domains ?? exam.domains.map((d) => d.id)).filter((id) => domainMap[id]),
-    mode: saved?.mode ?? (isPlus ? 'all' : 'new'),
+    mode: saved?.mode ?? (isQuick ? 'all' : 'new'),
     count: saved?.count ?? 10,
     style: saved?.style ?? 'exam',
     // 以前の選択肢（1分・3分）が保存されていたら「なし」に戻す
-    flow: isPlus && saved?.flow === 'batch' ? 'batch' : 'each',
+    flow: isQuick && saved?.flow === 'batch' ? 'batch' : 'each',
     time: isPlus && TIMES.some(([t]) => t === saved?.time) ? saved.time : 0,
   };
   if (!settings.domains.length) settings.domains = exam.domains.map((d) => d.id);
@@ -190,16 +193,20 @@ function renderSetup() {
 
   app.innerHTML = `
     <section class="setup">
-      <h1>${exam.code} ${isChallenge ? '最難関演習' : isPlus ? 'プラスONEチェック' : '問題演習'}</h1>
+      <h1>${exam.code} ${isChallenge ? '最難関演習' : isPlus ? 'プラスONEチェック' : isFinal ? '最終確認' : '問題演習'}</h1>
       ${isChallenge
         ? `<p class="muted">本番より難しい「正しいもの（誤っているもの）をすべて選べ」形式の問題です。選ぶ数は示されません。選択肢の1つ1つが重要事項の確認になっています。全 ${questions.length}問。1回 5問程度がおすすめです。</p>`
         : isPlus
         ? `<p class="muted">試験の問題文に出てくる<b>用語と考え方</b>を、短い問題で確認します。紛らわしい用語どうしを見分けられるかがポイントです。全 ${questions.length}問。1回 10〜20問がおすすめです。</p>
            <p class="callout small">用語の意味とサンプルは <a href="./learn/terms.html">試験に出る用語集</a> にまとめています。解答後の解説から、該当する用語や学習ページの説明に直接飛べます。</p>
            ${plusStatsHtml()}`
+        : isFinal
+        ? `<p class="muted">試験の前に、<b>本番で落としたくない重要な点</b>を1問に1つずつ確かめます。難しい問題ではなく、確実に答えたい問題です。各問題の上に「この問題で確認すること」、解説に「覚えること」を出します。全 ${questions.length}問。1回 10〜20問、または全部を通しで。</p>
+           <p class="callout small">おすすめ：1回目は「最後にまとめて」で本番のように解き、結果の画面の「覚えること」を読む。2回目は「間違えた問題」を「1問ずつ」で解き直す。</p>`
         : `<p class="muted">条件を選んで始めます。1回 10問程度がおすすめです。全 ${questions.length}問。</p>
            ${hasChallenge ? `<p class="callout small">本番より難しい「すべて選べ」形式の問題は <a href="./challenge.html">最難関演習</a> で解けます（通常の問題とは混ざりません）。</p>` : ''}
-           ${hasPlus ? `<p class="callout small">用語と考え方の確認は <a href="./plus.html">プラスONEチェック</a> で（通常の問題とは混ざりません）。</p>` : ''}`}
+           ${hasPlus ? `<p class="callout small">用語と考え方の確認は <a href="./plus.html">プラスONEチェック</a> で（通常の問題とは混ざりません）。</p>` : ''}
+           ${hasFinal ? `<p class="callout small">試験の直前は <a href="./final.html">最終確認</a> で、重要な点をまとめて確かめられます。</p>` : ''}`}
 
       <form id="setup-form" class="card setup-form">
         <fieldset>
@@ -238,14 +245,14 @@ function renderSetup() {
           </div>
         </fieldset>
 
-        ${isPlus ? `<fieldset>
+        ${isQuick ? `<fieldset>
           <legend>答え合わせ</legend>
           <div class="seg" role="radiogroup">
             ${[['each', '1問ずつ', '選ぶとすぐに正誤と解説'], ['batch', '最後にまとめて', '次々に解き、結果の画面で振り返る']].map(([v, label, sub]) => `<label class="seg-item"><input type="radio" name="flow" value="${v}" ${settings.flow === v ? 'checked' : ''}><span>${label}<small>${sub}</small></span></label>`).join('')}
           </div>
-        </fieldset>
+        </fieldset>` : ''}
 
-        <fieldset>
+        ${isPlus ? `<fieldset>
           <legend>制限時間</legend>
           <div class="seg" role="radiogroup">
             ${TIMES.map(([t, label]) => `<label class="seg-item"><input type="radio" name="time" value="${t}" ${Number(settings.time) === t ? 'checked' : ''}><span>${label}</span></label>`).join('')}
@@ -269,8 +276,8 @@ function renderSetup() {
       <details class="help card">
         <summary>使い方</summary>
         <ul class="small">
-          ${isPlus
-            ? '<li>「1問ずつ」では、選択肢を選ぶとすぐに結果が出ます。「最後にまとめて」では、選ぶとすぐ次の問題に進み、結果の画面で正誤と解説を振り返ります。</li><li>制限時間を選ぶと、時間内に何問正解できるかに挑戦できます（解説を読む時間も含みます）。時間切れになると、そこで結果の画面になります。</li><li>キーボード：<kbd>1</kbd>〜<kbd>4</kbd> で解答、<kbd>Enter</kbd> で次へ、<kbd>B</kbd> でブックマーク。結果の画面で <kbd>Enter</kbd> を押すと、同じ条件でもう一度始めます。</li>'
+          ${isQuick
+            ? '<li>「1問ずつ」では、選択肢を選ぶとすぐに結果が出ます。「最後にまとめて」では、選ぶとすぐ次の問題に進み、結果の画面で正誤と解説を振り返ります。</li>' + (isPlus ? '<li>制限時間を選ぶと、時間内に何問正解できるかに挑戦できます（解説を読む時間も含みます）。時間切れになると、そこで結果の画面になります。</li>' : '') + '<li>キーボード：<kbd>1</kbd>〜<kbd>4</kbd> で解答、<kbd>Enter</kbd> で次へ、<kbd>B</kbd> でブックマーク。結果の画面で <kbd>Enter</kbd> を押すと、同じ条件でもう一度始めます。</li>'
             : '<li>選択肢の右にある <b>✕</b> で、違うと思う選択肢を消せます（もう一度押すと戻ります）。</li><li>キーボード：<kbd>1</kbd>〜<kbd>7</kbd> で選択、<kbd>Enter</kbd> で解答・次へ、<kbd>B</kbd> でブックマーク。</li>'}
           ${isChallenge ? '<li>各選択肢の右の <b>◯ 正しい</b>／<b>✗ 誤り</b> で記述の正誤を判定します。「正しいものを選べ」なら ◯、「誤っているものを選べ」なら ✗ を付けたものが解答です。もう一度押すと判定を取り消せます。</li><li>すべての選択肢の判断が合って初めて正解です。あわせて「6つ中4つの判断が正しい」のような部分点も表示します。</li>' : ''}
           <li>解答すると、すべての選択肢について「なぜ正しいか・なぜ違うか」が表示されます。</li>
@@ -290,7 +297,7 @@ function renderSetup() {
     level: noLevel ? 'all' : form.level.value,
     count: Number(form.count.value),
     time: isPlus ? Number(form.time.value) : 0,
-    flow: isPlus ? form.flow.value : 'each',
+    flow: isQuick ? form.flow.value : 'each',
     domains: [...form.querySelectorAll('input[name=domain]:checked')].map((i) => i.value),
   });
   const update = () => {
@@ -376,10 +383,11 @@ function renderQuestion() {
       <article class="card q-card">
         <div class="q-meta">
           <span class="badge blue">${escapeHtml(domainName(q.domain))}</span>
-          ${isPlus ? '' : (q.skills || [q.skill]).map((s) => `<span class="badge">${escapeHtml(s)}</span>`).join('')}
-          ${selectAll ? '<span class="badge lv4">最難関</span>' : isPlus ? '<span class="badge">用語チェック</span>' : `<span class="badge lv${q.level}">${LEVELS[q.level]}</span>`}
+          ${isQuick ? '' : (q.skills || [q.skill]).map((s) => `<span class="badge">${escapeHtml(s)}</span>`).join('')}
+          ${selectAll ? '<span class="badge lv4">最難関</span>' : isPlus ? '<span class="badge">用語チェック</span>' : isFinal ? '<span class="badge">最終確認</span>' : `<span class="badge lv${q.level}">${LEVELS[q.level]}</span>`}
           <button class="bookmark ${bookmarked ? 'on' : ''}" id="bookmark" type="button" aria-pressed="${bookmarked}" title="ブックマーク（B）">${bookmarked ? '★' : '☆'}<span class="visually-hidden">ブックマーク</span></button>
         </div>
+        ${isFinal && q.aim ? `<p class="aim-check"><b>この問題で確認すること</b>${richText(q.aim.check)}</p>` : ''}
         <div class="q-stem">${richText(q.stem)}</div>
         ${selectAll ? askBanner(q) : `<p class="q-instruction">${n > 1 ? `<b>${n}つ</b>選んでください。` : '1つ選んでください。'}</p>`}
 
@@ -396,12 +404,12 @@ function renderQuestion() {
                      <button class="j-btn j-true" type="button" data-mark="true" aria-pressed="false" title="この記述は正しい">◯<span>正しい</span></button>
                      <button class="j-btn j-false" type="button" data-mark="false" aria-pressed="false" title="この記述は誤り">✗<span>誤り</span></button>
                    </div>`
-                : isPlus ? '' : `<button class="opt-cut" type="button" title="この選択肢を消す／戻す" aria-label="選択肢 ${LETTERS[pos]} を消す">✕</button>`}
+                : isQuick ? '' : `<button class="opt-cut" type="button" title="この選択肢を消す／戻す" aria-label="選択肢 ${LETTERS[pos]} を消す">✕</button>`}
               <div class="opt-why" hidden></div>
             </li>`).join('')}
         </ol>
 
-        <div class="q-actions" ${isPlus ? 'hidden' : ''}>
+        <div class="q-actions" ${isQuick ? 'hidden' : ''}>
           <span class="small muted" id="sel-info"></span>
           <button class="btn primary" id="submit" type="button" disabled>解答する</button>
         </div>
@@ -486,7 +494,7 @@ function renderQuestion() {
     if (state.eliminated.has(oi)) return;
     if (n === 1) {
       state.selected = new Set([oi]);
-      if (isPlus) { submit(); return; } // 選んだらすぐに結果を出す
+      if (isQuick) { submit(); return; } // 選んだらすぐに結果を出す
     } else if (state.selected.has(oi)) {
       state.selected.delete(oi);
     } else if (state.selected.size < n) {
@@ -595,14 +603,14 @@ function showFeedback(q, state, isCorrect) {
   const verdict = document.getElementById('verdict');
   const nextBtn = `<button class="btn primary" id="next" type="button">${isLast ? '結果を見る' : '次の問題へ'}</button>`;
   // プラスONEチェック：結果と「次へ」を選択肢のすぐ上に出し、スクロールせずに進めるようにする
-  if (isPlus) verdict.innerHTML = `<div class="instant-bar">${banner}${nextBtn}</div>`;
+  if (isQuick) verdict.innerHTML = `<div class="instant-bar">${banner}${nextBtn}</div>`;
   else if (q.aim) verdict.innerHTML = banner + aimHtml(q);
   fb.innerHTML = `
-    ${q.aim || isPlus ? '' : banner}
-    <div class="callout point"><b>ポイント</b>${Array.isArray(q.point) ? '' : '<br>'}${pointHtml(q.point)}</div>
+    ${q.aim || isQuick ? '' : banner}
+    <div class="callout point"><b>${isFinal ? '覚えること' : 'ポイント'}</b>${Array.isArray(q.point) ? '' : '<br>'}${pointHtml(q.point)}</div>
     ${q.diagram ? '<figure class="diagram" id="diagram"></figure>' : ''}
     ${q.learn ? `<p class="small"><a href="${siteUrl(q.learn)}" target="_blank" rel="noopener">📖 関連する学習コンテンツを開く（新しいタブ）</a></p>` : ''}
-    ${isPlus ? '' : `<div class="q-actions"><span></span>${nextBtn}</div>`}`;
+    ${isQuick ? '' : `<div class="q-actions"><span></span>${nextBtn}</div>`}`;
   document.getElementById('submit').remove();
   document.getElementById('sel-info').remove();
   if (q.diagram) inlineDiagram(document.getElementById('diagram'), q.diagram);
@@ -611,7 +619,7 @@ function showFeedback(q, state, isCorrect) {
     else { session.index += 1; renderQuestion(); }
   });
   if (!session.time) document.querySelector('.q-progress .bar i').style.width = `${((session.index + 1) / session.list.length) * 100}%`;
-  if (isPlus) { verdict.scrollIntoView({ block: 'nearest' }); document.getElementById('next').focus({ preventScroll: true }); }
+  if (isQuick) { verdict.scrollIntoView({ block: 'nearest' }); document.getElementById('next').focus({ preventScroll: true }); }
   else if (q.aim) verdict.scrollIntoView({ behavior: 'smooth', block: 'start' });
   else fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -658,6 +666,7 @@ function renderResults() {
         ${isChallenge
           ? `<p class="small">選択肢ごとの判断：<b>${optTotal}個中 ${optOk}個</b>が正しい（${optTotal ? Math.round((optOk / optTotal) * 100) : 0}%）</p>
              <p class="small muted">最難関は本番より難しく作っています。完全正解の数より、選択肢ごとの判断の正答率を伸ばすことを目標にしましょう。</p>`
+          : isFinal ? (wrong.length ? `<div class="callout point remember-list"><b>間違えた問題の「覚えること」</b><ol>${wrong.map((r) => `<li>${richText(Array.isArray(r.q.point) ? r.q.point.join(' ') : r.q.point)}</li>`).join('')}</ol></div>` : '<p class="small">全問正解です。この調子で本番へ。</p>')
           : isPlus ? '<p class="small muted">間違えた問題は、解説のリンクから用語集や学習ページで確認し、「間違えた問題」で解き直しましょう。</p>'
           : '<p class="small muted">目安：本番の合格ライン（720/1000）は正答率そのものではありませんが、練習では 7〜8割を安定して取れることを目標にしましょう。</p>'}
         <div class="weights">
@@ -670,8 +679,8 @@ function renderResults() {
       </div>
 
       <div class="result-actions">
-        ${isPlus ? '<button class="btn primary" id="same" type="button">同じ条件でもう一度</button>' : ''}
-        ${wrong.length ? `<button class="btn ${isPlus ? '' : 'primary'}" id="retry-wrong" type="button">間違えた ${wrong.length}問を解き直す</button>` : ''}
+        ${isQuick ? '<button class="btn primary" id="same" type="button">同じ条件でもう一度</button>' : ''}
+        ${wrong.length ? `<button class="btn ${isQuick ? '' : 'primary'}" id="retry-wrong" type="button">間違えた ${wrong.length}問を解き直す</button>` : ''}
         <button class="btn" id="again" type="button">条件を選んでもう一度</button>
         <a class="btn ghost" href="../">トップへ</a>
       </div>
@@ -726,6 +735,7 @@ async function main() {
     if (!setId) {
       try { hasChallenge = (await loadData(`${examId}-challenge.json`)).length > 0; } catch { hasChallenge = false; }
       hasPlus = Boolean(exam.plus); // プラスONEチェックがある試験だけ exams.json に "plus": true を書く
+      hasFinal = Boolean(exam.final); // 最終確認がある試験だけ "final": true を書く
     }
     // 最難関：fact（記述が正しいか）と ask（何を選ぶか）から、選ぶべきかどうか（correct）を決める
     questions.forEach((q) => {

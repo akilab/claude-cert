@@ -198,3 +198,8 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
   .plus-stats .stat-best b { font-size: 22px; }
   .plus-stats .stat-best small { display: block; margin: 0; }
 }
+.aim-check { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 6px; font-size: 14px; }
+.aim-check b { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 2px; }
+.remember-list ol { margin: 8px 0 0; padding-left: 1.4em; }
+.remember-list li { margin: 4px 0; }
+.q-actions[hidden] { display: none; }

@@ -16,9 +16,10 @@ LONG_RATIO = 1.2       # 正解が誤答の最長の何倍を超えたらエラ�
 LONGEST_SHARE = 0.35   # 正解が一番長い問題の割合の上限（4択の偶然は約25%）
 
 
-def check_exam(exam_id, exam, errors, plus=False):
-    """通常の問題データを確認する。plus=True はプラスONEチェック（難易度なし、用語集へのリンクが必須）。"""
-    name = f"{exam_id}-plus" if plus else exam_id
+def check_exam(exam_id, exam, errors, plus=False, final=False):
+    """通常の問題データを確認する。plus=True はプラスONEチェック（難易度なし、用語集へのリンクが必須）。
+    final=True は最終確認（プラスONEと同じ形に加えて、aim.check「この問題で確認すること」が必須）。"""
+    name = f"{exam_id}-final" if final else f"{exam_id}-plus" if plus else exam_id
     path = DATA / f"{name}.json"
     if not path.exists():
         if not plus:
@@ -51,7 +52,9 @@ def check_exam(exam_id, exam, errors, plus=False):
         if not 3 <= len(opts) <= 6:
             errors.append(f"{where}: 選択肢は 3〜6 個にしてください（{len(opts)}個）")
         if plus and (q.get("type") != "single" or len(opts) != 4):
-            errors.append(f"{where}: プラスONEチェックは四肢択一（single・選択肢4個）にしてください")
+            errors.append(f"{where}: プラスONEチェック・最終確認は四肢択一（single・選択肢4個）にしてください")
+        if final and not (isinstance(q.get("aim"), dict) and q["aim"].get("check")):
+            errors.append(f"{where}: aim.check（この問題で確認すること）がありません")
         for j, o in enumerate(opts):
             for key in ("text", "correct", "why"):
                 if key not in o or o[key] in ("", None):
@@ -188,6 +191,12 @@ def main():
             print(f"{exam['code']} プラスONEチェック: {len(plus)}問　" + " / ".join(f"{d['ja']} {by_domain[d['id']]}" for d in exam["domains"]))
             if plus and sum(is_longest(q) for q in plus) / len(plus) > LONGEST_SHARE:
                 errors.append(f"{exam_id}-plus: 正解が一番長い問題が多すぎます（長さで正解を推測できてしまいます）")
+        fin = check_exam(exam_id, exam, errors, plus=True, final=True)
+        if fin is not None:
+            by_domain = Counter(q.get("domain") for q in fin)
+            print(f"{exam['code']} 最終確認: {len(fin)}問　" + " / ".join(f"{d['ja']} {by_domain[d['id']]}" for d in exam["domains"]))
+            if fin and sum(is_longest(q) for q in fin) / len(fin) > LONGEST_SHARE:
+                errors.append(f"{exam_id}-final: 正解が一番長い問題が多すぎます（長さで正解を推測できてしまいます）")
         qs = check_exam(exam_id, exam, errors)
         if qs is None:
             continue
