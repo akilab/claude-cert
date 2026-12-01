@@ -189,6 +189,22 @@ print(message.content[0].text)</code></pre>
 </ul>
 <div class="callout"><p><b>Tool Runner と Agent SDK は別物</b>：Tool Runner は、ふつうの SDK の中にある補助で、<b>自分で定義したツール</b>のループを回すだけです。ファイル操作やコマンド実行のような組み込みツールはありません。Agent SDK は、組み込みツールも含めた Claude Code の仕組みまるごとです。</p></div>
 
+
+<h3 id="sdk-real">本物の SDK を見てみよう</h3>
+<p>SDK は Anthropic が GitHub で公開しています。リポジトリを開くと、最初の説明（README）に、このページのサンプルとほぼ同じ <code>client.messages.create(...)</code> の例が載っています。「本当にこの形で書くんだ」と確かめてみてください。</p>
+<div class="table-wrap"><table>
+<tr><th>言語</th><th>GitHub のリポジトリ</th><th>入れ方</th></tr>
+<tr><td>Python</td><td><a href="https://github.com/anthropics/anthropic-sdk-python" target="_blank" rel="noopener">anthropics/anthropic-sdk-python</a></td><td><a href="https://pypi.org/project/anthropic/" target="_blank" rel="noopener">PyPI：anthropic</a>（<code>pip install anthropic</code>）</td></tr>
+<tr><td>TypeScript・JavaScript</td><td><a href="https://github.com/anthropics/anthropic-sdk-typescript" target="_blank" rel="noopener">anthropics/anthropic-sdk-typescript</a></td><td><a href="https://www.npmjs.com/package/@anthropic-ai/sdk" target="_blank" rel="noopener">npm：@anthropic-ai/sdk</a>（<code>npm install @anthropic-ai/sdk</code>）</td></tr>
+<tr><td>Java</td><td><a href="https://github.com/anthropics/anthropic-sdk-java" target="_blank" rel="noopener">anthropics/anthropic-sdk-java</a></td><td>README を参照</td></tr>
+<tr><td>Go</td><td><a href="https://github.com/anthropics/anthropic-sdk-go" target="_blank" rel="noopener">anthropics/anthropic-sdk-go</a></td><td>README を参照</td></tr>
+<tr><td>Ruby</td><td><a href="https://github.com/anthropics/anthropic-sdk-ruby" target="_blank" rel="noopener">anthropics/anthropic-sdk-ruby</a></td><td>README を参照</td></tr>
+<tr><td>C#</td><td><a href="https://github.com/anthropics/anthropic-sdk-csharp" target="_blank" rel="noopener">anthropics/anthropic-sdk-csharp</a></td><td>README を参照</td></tr>
+<tr><td>PHP</td><td><a href="https://github.com/anthropics/anthropic-sdk-php" target="_blank" rel="noopener">anthropics/anthropic-sdk-php</a></td><td>README を参照</td></tr>
+</table></div>
+<p>公式ドキュメントの SDK の一覧は <a href="https://platform.claude.com/docs/en/cli-sdks-libraries/overview" target="_blank" rel="noopener">Client SDKs（英語）</a> にあります。リポジトリの <code>examples/</code> フォルダには、ストリーミングやツール利用の動くサンプルもあります。</p>
+<div class="exam-tip">見るときのポイント：リポジトリの名前が <b>anthropic-sdk-○○</b> なら、Messages API を言語から使うための<b>クライアント SDK</b> です。次の③の <b>claude-agent-sdk-○○</b> とは別のものです。</div>
+
 <h2 id="agent-sdk">③ Claude Agent SDK</h2>
 <p>Claude Agent SDK は、<b>Claude Code を、自分のプログラムの部品（ライブラリ）として使えるようにしたもの</b>です（Python 用と TypeScript 用があります）。中では Claude Code と同じエンジンが動きます。依頼の文章と設定を渡すと、エージェントのループを回し、ファイルを読み、コマンドを実行して、仕事を進めます。</p>
 <pre><code># Claude Agent SDK のイメージ（Python）
@@ -206,6 +222,15 @@ async for message in query(
 <tr><td>コンテキストの管理</td><td>長くなった会話の整理など</td></tr>
 </table></div>
 <p>自分の環境（自分のサーバー、CI など）で動かします。実行環境の運用は自分で行います。詳しくは <a href="agents.html#sdk">Claude でエージェントを作る</a> にあります。</p>
+<h3 id="agent-sdk-real">本物の Agent SDK を見てみよう</h3>
+<div class="table-wrap"><table>
+<tr><th>何を見るか</th><th>リンク</th></tr>
+<tr><td>公式ドキュメント（概要）</td><td><a href="https://code.claude.com/docs/en/agent-sdk/overview" target="_blank" rel="noopener">Agent SDK overview（英語）</a>。副題が「Claude Code をライブラリとして」使う、になっている</td></tr>
+<tr><td>はじめての使い方</td><td><a href="https://code.claude.com/docs/en/agent-sdk/quickstart" target="_blank" rel="noopener">Quickstart（英語）</a>。SDK が Claude Code の実行ファイルを同梱していることも書かれている</td></tr>
+<tr><td>Python 版</td><td><a href="https://github.com/anthropics/claude-agent-sdk-python" target="_blank" rel="noopener">anthropics/claude-agent-sdk-python</a>（<a href="https://pypi.org/project/claude-agent-sdk/" target="_blank" rel="noopener">PyPI：claude-agent-sdk</a>）</td></tr>
+<tr><td>TypeScript 版</td><td><a href="https://github.com/anthropics/claude-agent-sdk-typescript" target="_blank" rel="noopener">anthropics/claude-agent-sdk-typescript</a></td></tr>
+</table></div>
+<p>ドキュメントは Claude Code のドキュメント（code.claude.com）の中にあります。クライアント SDK のドキュメント（platform.claude.com）とは置き場所からして別、という点も、構成が違うことの表れです。</p>
 <div class="callout"><p><b>参考：Anthropic がホストする方式</b>：エージェントのループだけでなく、ツールを動かす実行環境まで Anthropic に任せる方式（Managed Agents、beta）もあります。Agent SDK は「仕組みだけ。動かす場所は自分」、こちらは「仕組みも動かす場所も Anthropic」です。セルフホストとの違いは <a href="agents.html#deploy">デプロイの方式</a> を見てください。</p></div>
 
 <h2 id="claude-code">④ Claude Code</h2>
