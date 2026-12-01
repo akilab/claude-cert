@@ -349,4 +349,13 @@ export const SCENARIOS = [
     },
     tasks: [],
   },
+  {
+    id: 'compare',
+    title: '13. API・SDK・Agent SDK を比べる',
+    view: 'compare',
+    goal: 'Messages API（生の HTTP）、クライアント SDK、Claude Agent SDK の違いと、Agent SDK だけ構成がそもそも違う（中で Claude Code が動く）ことを、同じ仕事で比べて理解する。',
+    intro: 'ここまでの演習では、Messages API にリクエストを直接送ってきました。実際の開発では、SDK や Agent SDK を通して使うことがほとんどです。3つの方法で同じ仕事をすると、<b>誰が何を書き、誰が Messages API を呼ぶのか</b>がどう変わるかを見てみましょう。タブを切り替えて「▶ 実行してみる」を押してください。',
+    request: null,
+    tasks: [],
+  },
 ];

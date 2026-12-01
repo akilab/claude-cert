@@ -105,3 +105,14 @@
   - 組織で止める：`permissions.disableBypassPermissionsMode`、`permissions.disableAutoMode`（値は `"disable"`）。`allowManagedPermissionRulesOnly`。
   - `sandbox.enabled`：OS のレベルで、シェルのコマンドのファイルとネットワークへのアクセスを制限する。
   - `/permissions`：すべてのルールと、それがどの settings.json から来たかを一覧し、追加・削除できる。確認の画面で「Yes, and don't ask again」を選ぶと、`.claude/settings.local.json` に allow ルールが保存される。
+
+## 12. Claude Agent SDK の構成（確認日：2026-12-01）
+出典：code.claude.com/docs/en/agent-sdk/overview、/quickstart、/python、/typescript
+- 概要の副題：「Claude Code をライブラリとして」本番のエージェントを作る。Claude Code を動かしているのと同じツール・エージェントのループ・コンテキスト管理を、Python と TypeScript から使える。
+- 比較表：Agent SDK は「Claude Code の実行ファイル（バイナリ）を動かすライブラリ」。組み込みツール・権限・セッション・フックなど Claude Code の機能を持つ。
+- TypeScript・Python の SDK とも、Claude Code のネイティブの実行ファイルを同梱している（多くの場合、別に Claude Code を入れる必要はない）。同梱されない環境では、別に入れた Claude Code を使う（Python は PATH から探す、`cli_path`。TypeScript は `pathToClaudeCodeExecutable`）。
+- ほかの言語からは、CLI を `-p` と `--output-format json` で別プロセスとして動かす。
+- 入口：Python は `query()`（非同期で順にメッセージを返す）と `ClaudeSDKClient`、設定は `ClaudeAgentOptions`。TypeScript は `query()`、設定は `Options`。
+- `allowed_tools`（TS は `allowedTools`）：確認なしで使ってよいツール。これだけに制限するものではない（制限は `tools`）。
+- `.claude/` や `~/.claude/` のスキル・コマンド・メモリは、Claude Code と同じく自動で読み込まれる（`setting_sources` で変えられる）。
+- 認証：`ANTHROPIC_API_KEY`。Bedrock（`CLAUDE_CODE_USE_BEDROCK=1`）、Vertex（`CLAUDE_CODE_USE_VERTEX=1`）、Foundry（`CLAUDE_CODE_USE_FOUNDRY=1`）も使える。

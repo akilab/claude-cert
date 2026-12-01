@@ -3,6 +3,7 @@ import { escapeHtml } from '../common.js';
 import { load, save } from '../store.js';
 import { handle, createCacheStore, createBatchStore, MODELS, estTokens } from './sim.js';
 import { SCENARIOS } from './scenarios.js';
+import { renderCompare } from './compare.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -87,6 +88,18 @@ function renderIntro() {
 
 function loadScenario(id) {
   scenario = SCENARIOS.find((s) => s.id === id) || SCENARIOS[0];
+  // 比べる演習は、リクエストの編集画面の代わりに比較の画面を出す
+  const compare = scenario.view === 'compare';
+  $('compare').hidden = !compare;
+  $('work').hidden = compare;
+  $('timeline-card').hidden = compare;
+  if (compare) {
+    renderScenarioList();
+    renderIntro();
+    renderCompare($('compare'));
+    document.title = `${scenario.title} | Messages API 疑似環境`;
+    return;
+  }
   const r = scenario.request;
   els.method.value = r.method;
   els.path.value = r.path;
