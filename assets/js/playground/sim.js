@@ -449,16 +449,25 @@ function applyCache(body, model, store) {
   if (breakpoints.length > 4) throw bad('A maximum of 4 blocks with cache_control may be provided. Found more.', 'cache_control の区切りは最大4つです（自動キャッシュも1つ分を使います）。');
   breakpoints = [...new Set(breakpoints)].sort((a, b) => a - b);
 
-  // 最も長く一致したキャッシュを探す
+  // 最も長く一致したキャッシュを探す。区切りで一致しなければ、前のブロックの境目へ1つずつ戻って探す
+  // （公式：区切りを1つ目として最大20か所。会話が伸びて区切りが後ろへ動いても、前回の書き込みを読める）
   let readUpTo = -1;
   let readTokens = 0;
   for (const bp of breakpoints) {
-    const key = parts.slice(0, bp + 1).map((p) => p.key).join('|') + `@${body.model}`;
-    const e = store.entries.get(key);
-    if (e && store.clock - e.at < e.ttl) {
-      readUpTo = bp;
-      readTokens = parts.slice(0, bp + 1).reduce((a, p) => a + p.tokens, 0);
-      e.at = store.clock; // 読むと有効期限が延びる
+    let checked = 0;
+    for (let i = bp; i >= 0 && checked < 20; i--) {
+      if (parts[i].key.startsWith('turn:')) continue;
+      checked += 1;
+      const key = parts.slice(0, i + 1).map((p) => p.key).join('|') + `@${body.model}`;
+      const e = store.entries.get(key);
+      if (e && store.clock - e.at < e.ttl) {
+        if (i > readUpTo) {
+          readUpTo = i;
+          readTokens = parts.slice(0, i + 1).reduce((a, p) => a + p.tokens, 0);
+        }
+        e.at = store.clock; // 読むと有効期限が延びる
+        break;
+      }
     }
   }
   // 最後の区切りまでを書き込む（読めた分を除く）

@@ -270,7 +270,7 @@ export const SCENARIOS = [
     id: 'caching',
     title: '9. プロンプトキャッシュ',
     goal: 'キャッシュの書き込みと読み込み、一致しない原因、最小の長さを体験する。',
-    intro: 'system の長い社内規程（約6,000トークン）に <code>cache_control</code> を付けています。同じ先頭部分で2回送ると、2回目は <code>cache_read_input_tokens</code> になり、費用と最初のトークンまでの時間が下がります。右下のメーターで費用の変化を確かめましょう。',
+    intro: 'system の長い社内規程（約6,000トークン）に <code>cache_control</code> を付けています。同じ先頭部分で2回送ると、2回目は <code>cache_read_input_tokens</code> になり、費用と最初のトークンまでの時間が下がります。右下のメーターで費用の変化を確かめましょう。後半の課題では、<b>messages（会話の履歴）もキャッシュ</b>します。区切りの印は system だけでなく、messages の中のブロックにも付けられます。',
     request: {
       method: 'POST', path: '/v1/messages', headers: DEFAULT_HEADERS,
       body: {
@@ -285,6 +285,9 @@ export const SCENARIOS = [
       { text: 'system の text の先頭に「現在時刻：10:31」を加えて送り、一致しなくなることを確認する', hint: '先頭が変わるとプレフィックスが一致しません。', check: (r) => ok(r) && r.res.body.usage.cache_read_input_tokens === 0 && /現在時刻/.test(JSON.stringify(r.req.body.system || '')) },
       { text: '「時間を5分進める」を押してから送り、有効期限切れで再び書き込みになることを確認する', hint: '既定の有効期限は5分です（読むたびに延長されます）。', check: (r) => ok(r) && r.res.body.usage.cache_creation_input_tokens > 0 && r.state && r.state.advanced },
       { text: 'system を短い1文（例："規程アシスタントです。"）にして送り、最小の長さに満たずキャッシュされないことを確認する', hint: 'エラーにはならず、cache の usage が両方 0 になります。', check: (r) => ok(r) && r.res.body.usage.cache_creation_input_tokens === 0 && r.res.body.usage.cache_read_input_tokens === 0 && JSON.stringify(r.req.body.system || '').length < 400 },
+      { text: '「最初に戻す」を押し、system の cache_control を消して、トップレベルに `"cache_control": {"type": "ephemeral"}` を付けて2回送り、自動キャッシュで読み込みになることを確認する', hint: '自動キャッシュでは、区切りが最後のキャッシュできるブロック（いまは最後の user メッセージ）に自動で置かれます。', check: (r) => ok(r) && r.req.body.cache_control && !/cache_control/.test(JSON.stringify(r.req.body.system || '')) && r.res.body.usage.cache_read_input_tokens > 0 },
+      { text: '自動キャッシュのまま会話を続ける：messages に assistant の返事と次の質問を足して送り、前回までの会話がキャッシュから読まれることを確認する', hint: 'messages の最後に {"role": "assistant", "content": "（さっきの返事）"} と {"role": "user", "content": "休暇の申請は？"} を足します。前回の最後までが読み込み、新しく足した分が書き込みになります。', check: (r) => ok(r) && r.req.body.cache_control && (r.req.body.messages || []).length >= 3 && r.res.body.usage.cache_read_input_tokens > 0 && r.res.body.usage.cache_creation_input_tokens > 0 },
+      { text: 'トップレベルの cache_control を消し、最後の user メッセージの content をブロックの配列にして、その text ブロックに cache_control を付けて2回送る', hint: '"content": [{"type": "text", "text": "休暇の申請は？", "cache_control": {"type": "ephemeral"}}] の形です。印を付けたブロックまで（system と会話の履歴）がキャッシュされます。', check: (r) => { const m = lastMsg(r); return ok(r) && !r.req.body.cache_control && m && Array.isArray(m.content) && m.content.some((b) => b.cache_control) && r.res.body.usage.cache_read_input_tokens > 0; } },
     ],
     respond: ({ userText }) => {
       if (/在宅/.test(userText)) return { text: '在宅勤務は、第7条などの規程に基づき、所定の手続きに従って所属長の承認を得たうえで、期限までに必要な書類を人事部に提出してください。（疑似応答）' };
