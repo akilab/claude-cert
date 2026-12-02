@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCDV-F：直前チェックシート | Claude 認定資格 学習サイト</title>
+<meta name="description" content="CCDV-F の試験の直前に目を通すための1ページ。ステータスコード、stop_reason、キャッシュの数字、エージェントのパターン、セキュリティ、Claude Code の設定、評価の考え方などを短い表で見返せます。">
+<script>try{var t=JSON.parse(localStorage.getItem('claude-cert:theme'));if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/css/base.css">
+<link rel="stylesheet" href="../../assets/css/learn.css">
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="../../"><span class="brand-mark">C</span>Claude 認定資格 学習サイト</a>
+    <nav class="site-nav" aria-label="サイト内">
+      <a href="../../">トップ</a>
+      <a href="./" aria-current="page">CCDV-F 学習</a>
+      <a href="../exercises.html">CCDV-F 問題演習</a>
+      <a href="../plus.html">プラスONEチェック</a>
+      <a href="./cheatsheet.html" aria-current="page">直前チェック</a>
+      <a href="../final.html">最終確認</a>
+      <a href="../../learn/messages-api/">Messages API</a>
+    </nav>
+    <button class="theme-toggle" type="button">🌓 自動</button>
+  </div>
+</header>
+
+<main class="learn">
+  <nav class="toc" id="toc" aria-label="目次"></nav>
+  <article class="prose cheatsheet">
+    <p class="breadcrumb"><a href="../../">トップ</a> › <a href="./">CCDV-F 学習</a> › 直前チェックシート</p>
+    <h1>直前チェックシート <span class="badge blue">試験の直前に</span></h1>
+    <p class="lead">試験の前に目を通して、<b>大事なことを思い出す</b>ためのページです。新しいことは書いていません。どれも、これまでの学習ページで説明した内容です。忘れていたところは、各表の「→」のリンクから詳しい説明に戻れます。</p>
+
+<h2 id="choose-rule">迷ったときの選び方</h2>
+<ul class="cs-rules">
+<li><b>確実に</b>・<b>必ず</b> → プロンプトのお願いではなく、<b>仕組み</b>（権限・フック・コード・承認）</li>
+<li><b>構成</b>は → <b>いちばん単純な方法</b>から（1回の呼び出し → ワークフロー → エージェント）</li>
+<li><b>要件</b>は → <b>数字で測れる形</b>（2秒以内、正答率95%以上、1件3円以下）</li>
+<li><b>品質</b>は → 1回の試しではなく、<b>評価データ</b>（多くの例×複数回）で確かめる</li>
+<li><b>権限</b>は → 役割に必要な分だけ（<b>最小権限</b>）。要らない権限は、見張るより<b>外す</b></li>
+</ul>
+
+<h2 id="status">ステータスコードとエラー</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>コード</th><th>意味</th><th>対応</th></tr>
+<tr><td><b>400</b></td><td>リクエストの書き方の誤り（必須項目がない、形が違う）</td><td>直してから送る。<b>再試行しても直らない</b></td></tr>
+<tr><td><b>401</b></td><td>認証の失敗（API キーがない・誤り）</td><td>キーを確認する</td></tr>
+<tr><td>403</td><td>権限がない</td><td>権限を確認する</td></tr>
+<tr><td><b>404</b></td><td>見つからない（モデル名の誤りなど）</td><td>名前を確認する</td></tr>
+<tr><td>413</td><td>リクエストが大きすぎる</td><td>小さくする</td></tr>
+<tr><td><b>429</b></td><td><b>送りすぎ</b>（レート制限）</td><td><code>retry-after</code> だけ待って再試行。同時実行数を減らす</td></tr>
+<tr><td>500</td><td>Anthropic 側の内部エラー</td><td>指数バックオフで再試行</td></tr>
+<tr><td>504</td><td>タイムアウト</td><td>ストリーミングや Batches を検討。再試行</td></tr>
+<tr><td><b>529</b></td><td><b>一時的な過負荷</b>（混雑）</td><td>指数バックオフで再試行</td></tr>
+</table></div>
+<ul class="cs-notes">
+<li>覚え方：<b>4xx はこちらの誤り → 直す</b>。<b>429 と 5xx は待てば通る → 再試行</b>（429 だけ 4 で始まるが例外的に「待つ」）。</li>
+<li>指数バックオフ：1秒 → 2秒 → 4秒…と待ち時間を倍にし、<b>回数に上限</b>を付ける。</li>
+<li>公式の SDK は一時的なエラーを<b>既定で2回</b>自動で再試行する。その上に無制限の再試行を重ねない。</li>
+<li>問い合わせや調査には <code>request-id</code> を記録しておく。</li>
+</ul>
+<p class="cs-link">→ <a href="../../learn/messages-api/index.html#errors">エラーと再試行</a>・<a href="app.html#se">ソフトウェア工学の基本</a></p>
+
+<h2 id="stop-reason">stop_reason（返事が止まった理由）</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>値</th><th>意味</th><th>次にすること</th></tr>
+<tr><td><code>end_turn</code></td><td>書き終えた</td><td>そのまま使う</td></tr>
+<tr><td><code>max_tokens</code></td><td><b>上限で途中で切れた</b></td><td>上限を上げる、出力を短くさせる</td></tr>
+<tr><td><code>stop_sequence</code></td><td>指定した停止の文字列が出た</td><td>想定どおりの停止として処理</td></tr>
+<tr><td><code>tool_use</code></td><td><b>ツールを使いたい</b></td><td>アプリがツールを実行し、tool_result を返す</td></tr>
+<tr><td><code>pause_turn</code></td><td>サーバーツールのループが上限に達した</td><td>返ってきた内容をそのまま送り返して続ける</td></tr>
+<tr><td><code>refusal</code></td><td>応答を断った（HTTP 200。エラーではない）</td><td>stop_details を確認する</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="../../learn/messages-api/index.html#stop-reason">stop_reason</a></p>
+
+<h2 id="api">Messages API の決まり</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>決まり</th><th>中身</th></tr>
+<tr><td>必須の3項目</td><td><code>model</code>・<code>max_tokens</code>・<code>messages</code>。抜けると 400。<code>system</code> は任意</td></tr>
+<tr><td>送り方</td><td><code>POST /v1/messages</code> に、次の<b>ヘッダー</b>（本文とは別に付ける情報）を付けて送る</td></tr>
+<tr><td>ヘッダー</td><td><code>x-api-key</code>＝API キー（<b>必須</b>。ないと 401）。<code>anthropic-version</code>＝API の版（<b>必須</b>。例 <code>2026-10-21</code>）。<code>content-type: application/json</code>＝本文が JSON であること。SDK を使えば自動で付く</td></tr>
+<tr><td>会話</td><td>API は<b>会話を覚えていない</b>（ステートレス）。毎回、それまでのやり取りをすべて送る</td></tr>
+<tr><td>返事の content</td><td>ブロックの配列。<b>丸ごと、そのまま</b> assistant として戻す（tool_use・thinking も）</td></tr>
+<tr><td>tool_result</td><td>tool_use の<b>直後の user</b> の、content の<b>先頭</b>に置く。並列なら1つの user にまとめる。文章は後ろ</td></tr>
+<tr><td>ツールの失敗</td><td>結果を返さないのはだめ。<code>is_error: true</code> を付けて簡潔に返す</td></tr>
+<tr><td>方針</td><td>会話全体の役割・方針は <code>system</code>、その回の依頼とデータは <code>user</code></td></tr>
+<tr><td>プリフィル</td><td>最後を assistant にして続きを書かせる方法は、最近のモデルでは 400。形を決めたいなら構造化出力</td></tr>
+<tr><td>ツールを実行するのは</td><td><b>アプリ</b>（クライアントツール）。web_search などのサーバーツールは Anthropic 側</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="api-sdk.html#pitfalls">Messages API でつまずきやすい点</a></p>
+
+<h2 id="features">機能の使い分けと数字</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>場面</th><th>選ぶもの</th><th>覚える数字・ポイント</th></tr>
+<tr><td>画面で待たせたくない</td><td><b>ストリーミング</b></td><td>最初の文字が早く出る。品質と料金は同じ。SSE</td></tr>
+<tr><td>急がない大量処理</td><td><b>Message Batches</b></td><td>料金 <b>50%</b>、結果は最長 <b>24時間</b>以内。結果の順番は保証なし → <code>custom_id</code> で対応</td></tr>
+<tr><td>同じ長い前置きを毎回送る</td><td><b>プロンプトキャッシュ</b></td><td>下の表を参照</td></tr>
+<tr><td>出力をプログラムが読む</td><td><b>構造化出力</b></td><td>スキーマで形を決める＋受け取ったら値も検証</td></tr>
+<tr><td>契約中のクラウドの中で使う</td><td><b>Bedrock・Vertex AI</b> など</td><td>同じ Claude。認証や新機能の提供時期は確認</td></tr>
+<tr><td>送る前に入力の量を知りたい</td><td><code>count_tokens</code></td><td>使った量はレスポンスの <code>usage</code></td></tr>
+</table></div>
+<h3>プロンプトキャッシュの数字</h3>
+<div class="table-wrap"><table class="cs">
+<tr><th>項目</th><th>中身</th></tr>
+<tr><td>書き方</td><td><code>"cache_control": {"type": "ephemeral"}</code>（type はこれだけ）。トップレベルに1つ付けると自動</td></tr>
+<tr><td>有効期限</td><td>既定 <b>5分</b>（読むたびに延長）、<code>"ttl": "1h"</code> で <b>1時間</b></td></tr>
+<tr><td>単価（通常の入力に対して）</td><td>書き込み <b>1.25倍</b>（1時間は <b>2倍</b>）、読み込み <b>0.1倍</b>（Opus 5.5・Sonnet 5.5 は 0.05倍）</td></tr>
+<tr><td>並びと一致</td><td><b>tools → system → messages</b> の順に、<b>先頭から同じ部分</b>だけ使い回す。途中が変わると後ろはすべて外れる</td></tr>
+<tr><td>区切り</td><td>最大 <b>4つ</b>。messages のブロックにも付けられる</td></tr>
+<tr><td>最小の長さ</td><td>Opus 5.5・Sonnet 5.5・Haiku 5.5 は <b>512トークン</b>。足りないとエラーにならず、キャッシュされないだけ</td></tr>
+<tr><td>確かめ方</td><td><code>cache_creation_input_tokens</code>（書き込み）、<code>cache_read_input_tokens</code>（読み込み）</td></tr>
+<tr><td>外れる原因</td><td>system に日時や ID を入れる、ツールの定義が毎回変わる</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="app.html#api">API の仕組み</a>・<a href="../../learn/messages-api/index.html#caching">プロンプトキャッシュ</a></p>
+
+<h2 id="model">モデルと費用</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>モデルの選び方</td><td>要件を数字で決め、<b>小さい（速く安い）モデルから評価</b>して、満たす最小のものを選ぶ</td></tr>
+<tr><td>使い分け</td><td>処理ごとに変える（簡単な振り分けは速いモデル、難しい判断は上位モデル）</td></tr>
+<tr><td>費用の効きどころ</td><td><b>出力は入力より単価が高い</b> → 出力の長さの指示と max_tokens</td></tr>
+<tr><td>費用を下げる手段</td><td>モデルの使い分け、キャッシュ、Batches、出力を短く、コンテキストの整理、effort を下げる</td></tr>
+<tr><td>非決定性</td><td>同じ入力でも出力が変わりうる → 品質は<b>多くの例×複数回</b>で判断</td></tr>
+<tr><td>Adaptive Thinking</td><td>考えるかどうか・どれだけ考えるかを、<b>問題ごとに Claude が決める</b>方式（固定の <code>budget_tokens</code> の代わり）</td></tr>
+<tr><td>Effort</td><td>low〜max。<b>どこまで手間をかけてよいか</b>の方針。思考・ツールの回数・出力の長さ全体に効く</td></tr>
+<tr><td>版の固定</td><td>モデルは版を固定し1か所で管理。切り替えは<b>評価してから</b>。提供終了に備えて移行を計画</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="model.html#selection">モデルの選び方</a>・<a href="model.html#cost">トークンと費用</a></p>
+
+<h2 id="patterns">エージェントとパターン</h2>
+<p><b>ワークフロー</b>：手順が前もって決まっている（予測しやすく、テストしやすく、費用が一定）。<b>エージェント</b>：次の一手を LLM が決める（手順を決められない作業、探索が必要な作業）。</p>
+<div class="table-wrap"><table class="cs">
+<tr><th>パターン</th><th>流れの形</th><th>見分けるポイント</th></tr>
+<tr><td><b>① プロンプトチェーン</b></td><td>A → B → C（1本道）</td><td>決まった順に進むだけ。<b>戻らない</b>。途中で検証を挟める</td></tr>
+<tr><td><b>② ルーティング</b></td><td>判定 → <b>1本だけ</b>選んで進む</td><td>種類ごとに専用の処理。選ばれなかった道は使わない</td></tr>
+<tr><td><b>③ 並列化</b></td><td>A・B・C を<b>全部同時</b> → まとめる</td><td>分け方が<b>コードで固定</b>。速さ、判断の安定（多数決など）</td></tr>
+<tr><td><b>④ オーケストレーター／ワーカー</b></td><td>LLM が分割 → 各担当 → まとめる</td><td>分け方を <b>LLM が実行時に決める</b></td></tr>
+<tr><td><b>⑤ 評価者／改善者</b></td><td>作る → 採点 → 直す（輪）</td><td>不合格なら<b>戻って直す</b>。回数に上限</td></tr>
+</table></div>
+<ul class="cs-notes">
+<li>見分け方の3つの問い：<b>道は何本か</b>・<b>分け方を決めるのは誰か</b>・<b>繰り返すか</b>。</li>
+<li>サブエージェント：独自のコンテキストで動き、親には<b>要約だけ</b>返す → 親のコンテキストが膨らまない。</li>
+<li>ループには<b>停止条件</b>（最大回数・トークンや時間の予算）。</li>
+<li>セルフホスト＝内部データに直結・自社で管理。Anthropic がホスト＝実行環境の運用を任せる。</li>
+</ul>
+<h3>Messages API・SDK・Agent SDK</h3>
+<div class="table-wrap"><table class="cs">
+<tr><th>名前</th><th>何か</th></tr>
+<tr><td>Messages API</td><td>Claude と話す窓口（HTTP）。どの方法も最後はここを通る</td></tr>
+<tr><td>クライアント SDK</td><td>API を言語から使いやすくした部品（認証・再試行・型）。ツールのループは自分で（Tool Runner も可）</td></tr>
+<tr><td>Tool Runner</td><td>SDK の補助。<b>自分で定義したツール</b>のループだけを回す。組み込みツールはない</td></tr>
+<tr><td>Claude Agent SDK</td><td><b>Claude Code をライブラリにしたもの</b>。同梱の Claude Code が動き、組み込みツール・権限・フックが使える</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="agents.html#choose">5つのパターンの見分け方</a>・<a href="api-sdk.html#map">Messages API と SDK</a></p>
+
+<h2 id="prompt">プロンプトとコンテキスト</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>指示</td><td>明確に・具体的に（目的・読み手・形式・長さ・制約）</td></tr>
+<tr><td>指示とデータを分ける</td><td>資料は <code>&lt;document&gt;</code> などのタグで囲む。利用者の文章を system に混ぜない</td></tr>
+<tr><td>置き場所</td><td>長い資料は先、質問は後ろ</td></tr>
+<tr><td>few-shot</td><td>例は<b>多様でバランスよく</b>（偏ると出力も偏る）。<code>&lt;example&gt;</code> タグ</td></tr>
+<tr><td>出力</td><td>形を決める（構造化出力）→ 値も検証 → 失敗なら再生成・既定の処理・人へ</td></tr>
+<tr><td>ハルシネーション</td><td>根拠（引用）を示させ照合。「分からない」と答えてよいと伝える</td></tr>
+<tr><td>コンテキスト</td><td>「たくさん入れる」より<b>「必要なものを選ぶ」</b>。入れるほど遅く高く、埋もれる</td></tr>
+<tr><td>肥大化への対策</td><td>不要なツール出力を削る（pruning）、要約で圧縮（compaction）、サブエージェントで分離</td></tr>
+<tr><td>ドリフトへの対策</td><td>重要な指示は system、要約時に目的を引き継ぐ、セッションを分ける</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="prompt.html#prompting">プロンプトエンジニアリング</a>・<a href="prompt.html#context">コンテキストエンジニアリング</a></p>
+
+<h2 id="tools">ツールと MCP</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>良いツール定義</td><td>何をするか・いつ使うか・入力の意味・何が返るかを書く。<b>ID は文字列</b>（数値だと先頭のゼロが消える）</td></tr>
+<tr><td>ツールの出力</td><td>必要な情報に絞る（巨大な JSON はコンテキストを圧迫）。失敗は is_error で簡潔に</td></tr>
+<tr><td>影響の大きいツール</td><td>送金・削除・送信は、実行前に<b>人の承認</b></td></tr>
+<tr><td>MCP</td><td>ツールやデータを AI のアプリにつなぐ共通の規格。<b>複数のアプリで再利用</b>するなら MCP サーバー</td></tr>
+<tr><td>MCP が提供するもの</td><td><b>tools</b>（操作）・<b>resources</b>（読み込むデータ）・<b>prompts</b>（定型の指示）</td></tr>
+<tr><td>MCP の通信</td><td>ローカルは <b>stdio</b>、ネットワーク越しの共有は <b>HTTP＋認証</b></td></tr>
+<tr><td>MCP と Skills</td><td>MCP＝「<b>何ができるか</b>（道具）」、Skills＝「<b>どうやるか</b>（手順）」。スキルは必要なときだけ読まれる</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="tools.html#implementation">ツールの実装</a>・<a href="tools.html#mcp">MCP</a>・<a href="tools.html#customization">拡張方法の使い分け</a></p>
+
+<h2 id="security">セキュリティ</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>直接のインジェクション</td><td>利用者が入力欄に命令を書く</td></tr>
+<tr><td>間接のインジェクション</td><td>Web ページ・メール・文書・検索結果・ツールの結果に命令を仕込む</td></tr>
+<tr><td>ジェイルブレイク</td><td>役割を演じさせるなどで、<b>モデルの安全の制限そのもの</b>を外させる</td></tr>
+<tr><td>危険な3つの組み合わせ</td><td>信頼できない内容 ＋ 機密データ ＋ 外に送る手段 → どれか1つを外す</td></tr>
+<tr><td>対策の5層</td><td><b>分ける・検査する</b>（だまされにくく）＋ <b>絞る・止める・見張る</b>（だまされても被害なし）</td></tr>
+<tr><td>弱い対策</td><td>system に「従わないで」だけ、キーワードの除去だけ、大きなモデルに替えるだけ</td></tr>
+<tr><td>最小権限</td><td>役割に必要なツール・権限だけ。<b>被害の大きさ＝渡した権限の広さ</b>。「外す ＞ 止める ＞ 見張る」</td></tr>
+<tr><td>認可</td><td>誰が何を見てよいかは<b>アプリの仕組み</b>で（本人の権限で検索）。プロンプトのお願いでは強制できない</td></tr>
+<tr><td>API キー</td><td>サーバー側でシークレット管理から読む・環境ごとに分ける・定期交換・漏れたら無効化</td></tr>
+<tr><td>個人情報</td><td>必要な範囲だけ渡す、ログは伏せ字、出力側も検査</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="injection.html#defense">インジェクションの防ぎ方</a>・<a href="privilege.html#what">最小権限</a>・<a href="security.html#secrets">キーの管理</a></p>
+
+<h2 id="claude-code">Claude Code</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>お願いと強制</td><td>CLAUDE.md・rules・スキル＝<b>文脈（お願い）</b>。settings.json の権限・フック＝<b>強制</b></td></tr>
+<tr><td>ファイルの見分け方</td><td><b>.local</b> が付く＝自分だけ（Git に入れない）。<b>~/</b>＝自分の全プロジェクト。それ以外＝チームで共有</td></tr>
+<tr><td>CLAUDE.md</td><td>毎回読む決まり。複数あれば<b>つなげて</b>読む。<code>/init</code> でたたき台、200行未満が目安</td></tr>
+<tr><td>rules</td><td><code>.claude/rules/</code>。<code>paths</code> を付けると、一致するファイルを扱うときだけ読まれる</td></tr>
+<tr><td>設定の優先順位</td><td>組織 ＞ コマンドライン ＞ ローカル ＞ プロジェクト ＞ ユーザー。ただし allow・ask・deny は<b>合算</b></td></tr>
+<tr><td>権限の判定</td><td><b>deny → ask → allow</b>。deny がいつも勝つ</td></tr>
+<tr><td>権限モード</td><td>plan＝調べて計画だけ、acceptEdits＝編集は確認なし、bypassPermissions＝<b>隔離環境だけ</b></td></tr>
+<tr><td>フック</td><td>必ず動く。PreToolUse（実行前）で<b>終了コード 2</b> なら止める。PostToolUse（実行後）で整形など</td></tr>
+<tr><td>CI での自動化</td><td>ヘッドレス <code>claude -p</code> ＋ <code>--allowedTools</code> で必要なツールだけ</td></tr>
+<tr><td>会話の管理</td><td><code>/clear</code>＝別の作業へ、<code>/compact</code>＝要約して続ける、<code>--continue</code>／<code>--resume</code>＝再開</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="claude-config.html#map">Claude Code の設定と権限</a></p>
+
+<h2 id="lifecycle">開発の流れ・評価・運用</h2>
+<p class="cs-flow">① ディスカバリー → ② 要件定義 → ③ 設計 → ④ 評価の準備 → ⑤ 実装 → ⑥ テスト → ⑦ デプロイメント → ⑧ 運用・改善（④⑤へ戻る）</p>
+<div class="table-wrap"><table class="cs">
+<tr><th>ポイント</th><th>中身</th></tr>
+<tr><td>最初にすること</td><td>依頼をそのまま作らず、<b>課題・利用者・成功の指標</b>を確かめる</td></tr>
+<tr><td>要件</td><td>機能要件＝<b>何をするか</b>、非機能要件＝<b>どのように</b>（速さ・品質・費用・安全）。数字で</td></tr>
+<tr><td>評価の準備</td><td><b>実装より先</b>に、成功基準と評価データを作る</td></tr>
+<tr><td>採点の3つの方法</td><td>正解が決まる→<b>コード</b>／丁寧さなど→<b>LLM</b>（ルーブリック、人の採点と合うか確かめる、別のモデル）／専門的・少数→<b>人</b></td></tr>
+<tr><td>変更したら</td><td>評価データ全体で<b>回帰</b>（前にできたことが壊れていないか）を確かめる。1回に1か所</td></tr>
+<tr><td>テストと評価</td><td>テスト＝プログラムが決めたとおり動くか（LLM はモック）。評価＝LLM の出力の質</td></tr>
+<tr><td>出し方</td><td>一部から出す（<b>カナリア</b>）、切り戻し（<b>ロールバック</b>）の手順を先に用意</td></tr>
+<tr><td>運用</td><td>エラーにならない品質の低下がある → 品質を見張り、<b>本番の失敗例を評価データに足す</b></td></tr>
+<tr><td>構成管理</td><td>モデルは版を固定、プロンプトはバージョン管理し変更のたびに評価</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="flow.html#overview">開発の流れ</a>・<a href="eval.html#grading">採点の方法</a>・<a href="eval.html#when">いつ評価するか</a></p>
+
+<h2 id="pairs">紛らわしい言葉のペア</h2>
+<div class="table-wrap"><table class="cs">
+<tr><th>ペア</th><th>違い</th></tr>
+<tr><td>認証／認可</td><td>認証＝<b>誰か</b>を確かめる。認可＝<b>何をしてよいか</b>を決める</td></tr>
+<tr><td>適合率／再現率</td><td>適合率＝判定したもののうち当たりの割合（<b>誤検知の少なさ</b>）。再現率＝本物のうち見つけた割合（<b>見逃しの少なさ</b>）。見逃すと困る→再現率</td></tr>
+<tr><td>偽陽性／偽陰性</td><td>偽陽性＝誤検知（当てはまらないのに当てはまると判定）。偽陰性＝見逃し</td></tr>
+<tr><td>インジェクション／ジェイルブレイク</td><td>インジェクション＝開発者の指示を乗っ取る。ジェイルブレイク＝モデルの安全の制限を外させる</td></tr>
+<tr><td>評価／テスト</td><td>評価＝LLM の出力の質を割合で測る。テスト＝プログラムが決めたとおり動くか</td></tr>
+<tr><td>評価／モニタリング</td><td>評価＝用意したデータで測る（出す前・変更のたび）。モニタリング＝本番の指標を見張る</td></tr>
+<tr><td>モニタリング／オブザーバビリティ</td><td>モニタリング＝決めた指標を見張る。オブザーバビリティ＝予想外の問題も中から調べられる性質</td></tr>
+<tr><td>カナリア／A/B テスト</td><td>カナリア＝<b>安全か</b>を確かめながら出す。A/B テスト＝<b>どちらが良いか</b>を比べる実験</td></tr>
+<tr><td>カナリア／ブルーグリーン</td><td>カナリア＝一部から少しずつ。ブルーグリーン＝2つの環境を一気に切り替え</td></tr>
+<tr><td>コンパクション／プルーニング</td><td>コンパクション＝要約して圧縮。プルーニング＝不要なもの（古いツール出力など）を削る</td></tr>
+<tr><td>Tool Runner／Agent SDK</td><td>Tool Runner＝自分のツールのループだけ。Agent SDK＝Claude Code まるごと（組み込みツールあり）</td></tr>
+<tr><td>max_tokens／コンテキストウィンドウ</td><td>max_tokens＝返事の長さの上限。コンテキストウィンドウ＝入力と出力の合計の上限</td></tr>
+</table></div>
+<p class="cs-link">→ <a href="terms.html">試験に出る用語集</a></p>
+
+<div class="key-points"><h3>最後に</h3><ul>
+<li>問題文の<b>状況と要件</b>（速く・安く・確実に・安全に）を先につかむと、選ぶものが決まる。</li>
+<li>迷ったら「確実なのは仕組み」「いちばん単純な方法から」「数字で測る」「評価で確かめる」「権限は最小に」。</li>
+</ul></div>
+
+    <div class="page-nav">
+      <a class="btn" href="./">← CCDV-F 学習の目次</a>
+      <a class="btn primary" href="../final.html">最終確認の問題へ →</a>
+    </div>
+  </article>
+</main>
+
+<footer class="site-footer">非公式の学習用コンテンツです。試験範囲は各試験の現行ガイド（v1.0）にもとづきます。</footer>
+<script type="module" src="../../assets/js/learn.js"></script>
+</body>
+</html>

@@ -43,6 +43,8 @@ async function main() {
       try { challenge = (await loadData(`${id}-challenge.json`)).length; } catch { /* 最難関はまだない */ }
       let plus = 0;
       if (ex.plus) { try { plus = (await loadData(`${id}-plus.json`)).length; } catch { /* まだない */ } }
+      let final = 0; // 最終確認と直前チェックシート（試験の直前用）
+      if (ex.final) { try { final = (await loadData(`${id}-final.json`)).length; } catch { /* まだない */ } }
       return `<article class="card exam-card">
         <header>
           <span class="code">${ex.code}</span>
@@ -57,6 +59,11 @@ async function main() {
         </div>
         <div class="weights" aria-label="分野ごとの配点">${weightBars(ex.domains)}</div>
         ${progress(id, total)}
+        ${final ? `<div class="exam-last">
+          <span class="exam-last-label">試験の直前に</span>
+          <a class="btn primary" href="${id}/learn/cheatsheet.html">📋 直前チェックシート</a>
+          <a class="btn" href="${id}/final.html">最終確認（${final}問）</a>
+        </div>` : ''}
         <div class="exam-actions">
           <a class="btn primary" href="${id}/exercises.html">問題演習を始める</a>
           <a class="btn" href="${id}/learn/">学習コンテンツ</a>

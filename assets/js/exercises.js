@@ -202,7 +202,8 @@ function renderSetup() {
            ${plusStatsHtml()}`
         : isFinal
         ? `<p class="muted">試験の前に、<b>本番で落としたくない重要な点</b>を1問に1つずつ確かめます。難しい問題ではなく、確実に答えたい問題です。各問題の上に「この問題で確認すること」、解説に「覚えること」を出します。全 ${questions.length}問。1回 10〜20問、または全部を通しで。</p>
-           <p class="callout small">おすすめ：1回目は「最後にまとめて」で本番のように解き、結果の画面の「覚えること」を読む。2回目は「間違えた問題」を「1問ずつ」で解き直す。</p>`
+           <p class="callout small">おすすめ：1回目は「最後にまとめて」で本番のように解き、結果の画面の「覚えること」を読む。2回目は「間違えた問題」を「1問ずつ」で解き直す。</p>
+           <p class="callout small">重要な点を1ページで見返すなら <a href="./learn/cheatsheet.html">直前チェックシート</a>。</p>`
         : `<p class="muted">条件を選んで始めます。1回 10問程度がおすすめです。全 ${questions.length}問。</p>
            ${hasChallenge ? `<p class="callout small">本番より難しい「すべて選べ」形式の問題は <a href="./challenge.html">最難関演習</a> で解けます（通常の問題とは混ざりません）。</p>` : ''}
            ${hasPlus ? `<p class="callout small">用語と考え方の確認は <a href="./plus.html">プラスONEチェック</a> で（通常の問題とは混ざりません）。</p>` : ''}

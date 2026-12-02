@@ -55,3 +55,7 @@
 .sync-status { font-size: 13px; margin: 8px 0 0; }
 .sync-status.ok { color: var(--ink-2); }
 .sync-status.ng { color: var(--ng); }
+
+/* 試験の直前に使うもの（直前チェックシート・最終確認） */
+.exam-last { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+.exam-last-label { font-weight: 700; font-size: 14px; margin-right: 4px; }

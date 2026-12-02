@@ -80,3 +80,20 @@
   .prose svg.fig-mobile { display: block; }
 }
 .prose .fig-caption { text-align: center; font-size: 13px; color: var(--ink-2); margin: -8px 0 18px; }
+
+/* 直前チェックシート：目を通しやすい詰めた表と、印刷用の調整 */
+.cheatsheet table.cs { font-size: 14px; }
+.cheatsheet table.cs th, .cheatsheet table.cs td { padding: 6px 8px; }
+.cheatsheet table.cs td:first-child { min-width: 6.5em; }
+.cheatsheet .cs-rules { margin: 8px 0 4px; padding-left: 1.2em; }
+.cheatsheet .cs-rules li { margin: 4px 0; }
+.cheatsheet .cs-notes { font-size: 14px; margin: 6px 0; padding-left: 1.2em; }
+.cheatsheet .cs-link { font-size: 13px; margin: 4px 0 18px; color: var(--ink-2); }
+.cheatsheet .cs-flow { font-weight: 700; font-size: 14px; background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+@media print {
+  .site-header, .site-footer, .toc, .page-nav, .theme-toggle, .breadcrumb { display: none !important; }
+  main.learn { display: block; }
+  .cheatsheet h2 { break-after: avoid; }
+  .cheatsheet .table-wrap { overflow: visible; break-inside: avoid; }
+  .cheatsheet .cs-link { display: none; }
+}
